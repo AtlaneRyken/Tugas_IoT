@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Antrian Loket</title>
+<style>
+  :root {
+    --bg:#fdf6fb; --bg2:#eef6fd; --card:#ffffff; --text:#4a4560; --muted:#8e88a6; --line:#eadff0;
+    --accent:#b48ae0; --accent-soft:#f1e8fc; --ok:#9fe0c0; --ok-text:#2f6b52; --bad:#f7b3bd; --bad-text:#8a3040;
+    --hdr1:#fbd3e6; --hdr2:#d6d0f7; --hdr3:#c6e6f7; --hdr-text:#4a4560; --flash:rgba(255,224,160,.6);
+    --shadow:0 6px 18px rgba(180,138,224,.14);
+    --l1:#fde4ef; --l2:#e3f0fd; --l3:#e6f7ec; --l4:#fff1d9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:#221d33; --bg2:#1b2236; --card:#2d2745; --text:#f3eefc; --muted:#b2abc9; --line:#40395e;
+      --accent:#d2b4f5; --accent-soft:#3a3157; --ok:#4f9b7d; --ok-text:#f0fff8; --bad:#a65563; --bad-text:#fff0f2;
+      --hdr1:#5a3a5f; --hdr2:#443f7a; --hdr3:#35597a; --hdr-text:#fff;
+      --flash:rgba(255,214,140,.25); --shadow:0 6px 18px rgba(0,0,0,.25);
+      --l1:#4a3050; --l2:#2f4467; --l3:#2f5446; --l4:#5a4a2c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; background:linear-gradient(160deg,var(--bg),var(--bg2)); background-attachment:fixed; color:var(--text); font-family:"Nunito","Quicksand",Calibri,"Segoe UI",Arial,sans-serif; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:18px 28px; background:linear-gradient(90deg,var(--hdr1),var(--hdr2),var(--hdr3)); color:var(--hdr-text); flex-wrap:wrap; gap:10px; border-radius:0 0 24px 24px; box-shadow:var(--shadow); }
+  header h1 { margin:0; font-size:21px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .chip { padding:5px 14px; border-radius:999px; font-size:13px; font-weight:700; background:rgba(255,255,255,.65); color:#6b6585; }
+  .chip.ok { background:var(--ok); color:var(--ok-text); }
+  .chip.bad { background:var(--bad); color:var(--bad-text); }
+  main { max-width:1000px; margin:24px auto; padding:0 16px; display:grid; gap:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:22px; padding:22px; box-shadow:var(--shadow); }
+  .now { text-align:center; padding:34px 16px; background:linear-gradient(145deg,var(--card),var(--accent-soft)); }
+  .now small { letter-spacing:.2em; color:var(--muted); font-weight:700; }
+  .now .num { font-size:110px; line-height:1.1; font-weight:800; color:var(--accent); font-variant-numeric:tabular-nums; }
+  .now .loket { font-size:28px; font-weight:700; }
+  .flash { animation: flash .9s ease-out; }
+  @keyframes flash { from { background:var(--flash); } to { background:var(--accent-soft); } }
+  .lokets { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  .loket-card { text-align:center; padding:16px 14px; border-radius:18px; color:var(--text); }
+  .loket-card:nth-child(1){ background:var(--l1); } .loket-card:nth-child(2){ background:var(--l2); }
+  .loket-card:nth-child(3){ background:var(--l3); } .loket-card:nth-child(4){ background:var(--l4); }
+  .loket-card span { display:block; font-size:12px; color:var(--muted); font-weight:700; letter-spacing:.1em; }
+  .loket-card b { font-size:36px; font-variant-numeric:tabular-nums; }
+  h2 { margin:0 0 12px; font-size:17px; }
+  ul { list-style:none; margin:0; padding:0; }
+  li { display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px dashed var(--line); font-size:15px; }
+  li:last-child { border-bottom:none; }
+  .muted { color:var(--muted); }
+  button { font:inherit; font-weight:700; padding:6px 16px; border-radius:999px; border:none; background:rgba(255,255,255,.75); color:#6b6585; cursor:pointer; }
+  button:hover { background:#fff; }
+  button:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  footer { text-align:center; color:var(--muted); font-size:12px; padding:8px 0 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sistem Antrian Loket</h1>
+  <div class="chips">
+    <span id="chipWeb" class="chip">Web: menghubungkan…</span>
+    <span id="chipDev" class="chip">Perangkat: –</span>
+    <button id="btnSound" type="button">🔇 Suara: mati</button>
+  </div>
+</header>
+
+<main>
+  <section id="now" class="card now">
+    <small>NOMOR ANTRIAN</small>
+    <div id="num" class="num">--</div>
+    <div id="loket" class="loket">Menunggu panggilan…</div>
+  </section>
+
+  <section class="card">
+    <h2>Nomor terakhir per loket</h2>
+    <div class="lokets" id="lokets"></div>
+  </section>
+
+  <section class="card">
+    <h2>Riwayat panggilan</h2>
+    <ul id="history"><li class="muted">Belum ada panggilan.</li></ul>
+  </section>
+</main>
+
+<footer>Data dari Raspberry Pi Pico W via MQTT · topic <span id="topicLabel"></span></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+  // Harus sama dengan sketch.ino
+  const BROKER_WS  = "wss://broker.hivemq.com:8884/mqtt";
+  const TOPIC_STATE  = "kelompok05-antrian/state";
+  const TOPIC_STATUS = "kelompok05-antrian/status";
+  document.getElementById("topicLabel").textContent = TOPIC_STATE;
+
+  const $ = (id) => document.getElementById(id);
+  const lastPerLoket = {1: null, 2: null, 3: null, 4: null};
+  const history = [];
+  let soundOn = false;
+
+  function pad(n) { return String(n).padStart(2, "0"); }
+
+  function renderLokets() {
+    $("lokets").innerHTML = [1, 2, 3, 4].map(l =>
+      `<div class="loket-card"><span>LOKET ${l}</span><b>${lastPerLoket[l] === null ? "--" : pad(lastPerLoket[l])}</b></div>`
+    ).join("");
+  }
+
+  function renderHistory() {
+    $("history").innerHTML = history.length
+      ? history.map(h => `<li><span><b>Nomor ${pad(h.nomor)}</b> → Loket ${h.loket}</span><span class="muted">${h.time}</span></li>`).join("")
+      : '<li class="muted">Belum ada panggilan.</li>';
+  }
+
+  function announce(nomor, loket) {
+    if (!soundOn || !("speechSynthesis" in window)) return;
+    const u = new SpeechSynthesisUtterance(`Nomor antrian ${nomor}, silakan menuju loket ${loket}`);
+    u.lang = "id-ID";
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  }
+
+  function showState(d, isLive) {
+    if (d.nomor === 0) {                       // reset dari perangkat
+      $("num").textContent = "--";
+      $("loket").textContent = "Menunggu panggilan…";
+      Object.keys(lastPerLoket).forEach(k => lastPerLoket[k] = null);
+      history.length = 0;
+      renderLokets(); renderHistory();
+      return;
+    }
+    $("num").textContent = pad(d.nomor);
+    $("loket").textContent = `Silakan ke Loket ${d.loket}`;
+    lastPerLoket[d.loket] = d.nomor;
+    renderLokets();
+    if (isLive) {
+      history.unshift({ nomor: d.nomor, loket: d.loket, time: new Date().toLocaleTimeString("id-ID") });
+      if (history.length > 10) history.pop();
+      renderHistory();
+      $("now").classList.remove("flash"); void $("now").offsetWidth; $("now").classList.add("flash");
+      announce(d.nomor, d.loket);
+    }
+  }
+
+  $("btnSound").addEventListener("click", () => {
+    soundOn = !soundOn;
+    $("btnSound").textContent = soundOn ? "🔊 Suara: hidup" : "🔇 Suara: mati";
+  });
+
+  renderLokets();
+
+  const client = mqtt.connect(BROKER_WS, { reconnectPeriod: 3000 });
+
+  client.on("connect", () => {
+    $("chipWeb").textContent = "Web: terhubung";
+    $("chipWeb").className = "chip ok";
+    client.subscribe([TOPIC_STATE, TOPIC_STATUS]);
+  });
+  client.on("close", () => {
+    $("chipWeb").textContent = "Web: terputus";
+    $("chipWeb").className = "chip bad";
+  });
+  client.on("message", (topic, payload, packet) => {
+    const text = payload.toString();
+    if (topic === TOPIC_STATUS) {
+      $("chipDev").textContent = "Perangkat: " + text;
+      $("chipDev").className = "chip " + (text === "online" ? "ok" : "bad");
+      return;
+    }
+    try { showState(JSON.parse(text), !packet.retain); } catch (e) { console.error("Payload tidak valid", text); }
+  });
+</script>
+</body>
+</html>
